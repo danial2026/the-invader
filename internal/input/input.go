@@ -1,9 +1,14 @@
 package input
 
 import (
+	"sync"
+	"sync/atomic"
+	"time"
+
 	termbox "github.com/nsf/termbox-go"
 )
 
+// Key represents a normalized game input action.
 type Key int
 
 const (
@@ -15,42 +20,157 @@ const (
 	KeyShootLeft
 	KeyShootRight
 	KeyQuit
+	KeyForceQuit
 	KeyPause
 	KeyEnter
 	KeySpace
+	KeyToggleAI
+	KeyRestart
 )
 
-type Handler struct {
-	events chan termbox.Event
+// Event represents a normalized keyboard or terminal resize event.
+type Event struct {
+	Key      Key
+	IsResize bool
+	Width    int
+	Height   int
 }
 
+// Handler manages asynchronous keyboard and resize events.
+type Handler struct {
+	events      chan Event
+	done        chan struct{}
+	stopOnce    sync.Once
+	stopped     atomic.Bool
+	polling     atomic.Bool
+	usesTermbox bool
+}
+
+// New creates an input handler backed by termbox events.
 func New() *Handler {
 	h := &Handler{
-		events: make(chan termbox.Event, 1000),
+		events:      make(chan Event, 256),
+		done:        make(chan struct{}),
+		usesTermbox: true,
 	}
 
-	go func() {
-		for {
-			h.events <- termbox.PollEvent()
-		}
-	}()
-
+	go h.pollLoop()
 	return h
 }
 
-func (h *Handler) Poll() Key {
-	select {
-	case ev := <-h.events:
-		if ev.Type == termbox.EventKey {
-			return h.translateKey(ev)
-		}
-	default:
+// NewBuffered creates an in-memory input handler for testing without a TTY.
+func NewBuffered() *Handler {
+	h := &Handler{
+		events:      make(chan Event, 256),
+		done:        make(chan struct{}),
+		usesTermbox: false,
 	}
-	return KeyNone
+	close(h.done)
+	return h
 }
 
-func (h *Handler) translateKey(ev termbox.Event) Key {
+func (h *Handler) pollLoop() {
+	defer close(h.done)
+
+	for !h.stopped.Load() {
+		h.polling.Store(true)
+		ev := termbox.PollEvent()
+		h.polling.Store(false)
+
+		if h.stopped.Load() {
+			return
+		}
+
+		switch ev.Type {
+		case termbox.EventKey:
+			if k := translateKey(ev); k != KeyNone {
+				h.enqueue(Event{Key: k})
+			}
+		case termbox.EventResize:
+			h.enqueue(Event{
+				IsResize: true,
+				Width:    ev.Width,
+				Height:   ev.Height,
+			})
+		case termbox.EventInterrupt, termbox.EventError:
+			return
+		}
+	}
+}
+
+func (h *Handler) enqueue(ev Event) {
+	select {
+	case h.events <- ev:
+	default:
+		// Drop oldest buffered event when saturated to preserve responsiveness.
+		select {
+		case <-h.events:
+		default:
+		}
+		select {
+		case h.events <- ev:
+		default:
+		}
+	}
+}
+
+// PushKey injects a synthetic key event into the handler queue.
+func (h *Handler) PushKey(k Key) {
+	if k != KeyNone {
+		h.enqueue(Event{Key: k})
+	}
+}
+
+// PushResize injects a synthetic terminal resize event into the handler queue.
+func (h *Handler) PushResize(w, hgt int) {
+	h.enqueue(Event{IsResize: true, Width: w, Height: hgt})
+}
+
+// Poll returns the next queued key event (skipping resize events), or KeyNone.
+func (h *Handler) Poll() Key {
+	for {
+		select {
+		case ev := <-h.events:
+			if ev.IsResize {
+				continue
+			}
+			return ev.Key
+		default:
+			return KeyNone
+		}
+	}
+}
+
+// PollEvent returns the next queued keyboard or resize event, or a zero Event.
+func (h *Handler) PollEvent() Event {
+	select {
+	case ev := <-h.events:
+		return ev
+	default:
+		return Event{}
+	}
+}
+
+// Close stops the input polling goroutine cleanly without leaking.
+func (h *Handler) Close() {
+	h.stopOnce.Do(func() {
+		h.stopped.Store(true)
+		if h.usesTermbox && termbox.IsInit && h.polling.Load() {
+			go func() {
+				termbox.Interrupt()
+			}()
+		}
+		select {
+		case <-h.done:
+		case <-time.After(150 * time.Millisecond):
+		}
+	})
+}
+
+func translateKey(ev termbox.Event) Key {
 	switch ev.Key {
+	case termbox.KeyCtrlC:
+		return KeyForceQuit
 	case termbox.KeyArrowLeft:
 		return KeyLeft
 	case termbox.KeyArrowRight:
@@ -65,6 +185,8 @@ func (h *Handler) translateKey(ev termbox.Event) Key {
 		return KeyEnter
 	case termbox.KeySpace:
 		return KeySpace
+	case termbox.KeyTab:
+		return KeyToggleAI
 	}
 
 	switch ev.Ch {
@@ -88,9 +210,11 @@ func (h *Handler) translateKey(ev termbox.Event) Key {
 		return KeyQuit
 	case 'p', 'P':
 		return KeyPause
+	case 'm', 'M', 't', 'T':
+		return KeyToggleAI
+	case 'r', 'R':
+		return KeyRestart
 	}
 
 	return KeyNone
 }
-
-

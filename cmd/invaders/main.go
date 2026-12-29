@@ -1,17 +1,22 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"runtime/debug"
+	"syscall"
 
 	"invaders/internal/game"
 	"invaders/internal/logger"
+	"invaders/internal/renderer"
 )
 
 func main() {
-	aiMode := flag.Bool("ai", false, "Run in AI Battle mode (spectator)")
+	aiMode := flag.Bool("ai", false, "Run in AI Battle mode (autonomous pilot)")
+	rendererMode := flag.String("renderer", "auto", "Terminal renderer backend: auto, ansi, sixel, iterm2")
 	flag.Parse()
 
 	if err := logger.Init(); err != nil {
@@ -22,6 +27,15 @@ func main() {
 	logger.Info("Starting The Invader")
 
 	cfg := game.DefaultConfig()
+	if *rendererMode != "auto" {
+		t, ok := renderer.ParseTerminalType(*rendererMode)
+		if !ok {
+			fmt.Fprintf(os.Stderr, "Unknown renderer %q (valid: auto, ansi, sixel, iterm2)\n", *rendererMode)
+			os.Exit(2)
+		}
+		cfg.TerminalMode = t
+	}
+
 	g, err := game.New(cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to initialize game: %v\n", err)
@@ -32,31 +46,32 @@ func main() {
 	if *aiMode {
 		g.SetMode(game.ModeAIBattle)
 		logger.Info("Starting in AI Battle Mode")
-		fmt.Println("Starting AI Battle mode...")
 	} else {
 		g.SetMode(game.ModeSinglePlayer)
 		logger.Info("Starting in Single Player Mode")
 	}
 
-	// Panic Recovery
+	ctx, stopSignals := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	defer stopSignals()
+
+	// Panic recovery restores the terminal before reporting to stderr.
 	defer func() {
 		if r := recover(); r != nil {
-			f, _ := os.Create("crash.log")
-			if f != nil {
-				fmt.Fprintf(f, "Panic: %v\nStack: %s\n", r, debug.Stack())
-				f.Close()
+			stack := debug.Stack()
+			g.Close()
+
+			f, ferr := os.Create("crash.log")
+			if ferr == nil {
+				_, _ = fmt.Fprintf(f, "Panic: %v\nStack: %s\n", r, stack)
+				_ = f.Close()
 			}
-			logger.Error("PANIC: %v\nStack: %s", r, debug.Stack())
+			logger.Error("PANIC: %v\nStack: %s", r, stack)
+			logger.Close()
+
 			fmt.Fprintf(os.Stderr, "Game crashed! See crash.log for details.\n")
-			
-			if g != nil {
-				g.Close()
-			} else {
-				logger.Close()
-			}
 			os.Exit(1)
 		}
 	}()
 
-	g.Run()
+	g.RunContext(ctx)
 }

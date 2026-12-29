@@ -40,9 +40,9 @@ Use these values when configuring the itch.io creator dashboard (**Edit Project*
 
 | Archive File | itch.io OS Flags to Check | Size | Notes |
 |---|---|---|---|
-| `release/packages/The-Invader-Windows-x86_64.zip` | `Windows` | `38 MB` | Contains `The-Invader.exe` + `The-Invader.pck` + `README-Windows.txt` |
-| `release/packages/The-Invader-macOS-Universal.zip` | `macOS` | `60 MB` | Contains Universal `The Invader.app` (`arm64` + `x86_64`) + `README-macOS.txt` |
-| `release/packages/The-Invader-Linux-x86_64.zip` | `Linux` | `29 MB` | Contains `The-Invader.x86_64` + `The-Invader.pck` + `the-invader.desktop` + `the-invader-icon.png` + `README-Linux.txt` |
+| `release/packages/The-Invader-Windows-x86_64.zip` | `Windows` | `36 MB` | Contains `The-Invader.exe` + `The-Invader.pck` + `README-Windows.txt` |
+| `release/packages/The-Invader-macOS-Universal.zip` | `macOS` | `58 MB` | Contains Universal `The Invader.app` (`arm64` + `x86_64`) + `README-macOS.txt` |
+| `release/packages/The-Invader-Linux-x86_64.zip` | `Linux` | `27 MB` | Contains `The-Invader.x86_64` + `The-Invader.pck` + `the-invader.desktop` + `the-invader-icon.png` + `README-Linux.txt` |
 
 ---
 

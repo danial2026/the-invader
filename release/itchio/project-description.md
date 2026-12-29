@@ -66,7 +66,7 @@ Built with **Godot 4.7.2 (GL Compatibility renderer)**.
 - **macOS (Universal)**: macOS 13.0+ (Apple Silicon `arm64`, tested natively) or macOS 11.0+ (Intel `x86_64`, verified under Rosetta 2), OpenGL 3.3 / Metal-compatible display.
 - **Windows (`x86_64`)**: 64-bit Windows 10/11, OpenGL 3.3 compatible GPU (exported `.exe` + `.pck`; PCK and PE format verified on macOS—native Windows hardware test pending).
 - **Linux (`x86_64`)**: 64-bit Linux distribution with X11/Wayland, glibc, and OpenGL 3.3 drivers (exported binary + `.pck`; PCK and ELF format verified on macOS—native Linux hardware test pending).
-- **Storage**: ~150 MB uncompressed (`29–60 MB` zipped depending on platform).
+- **Storage**: ~150 MB uncompressed (`27–58 MB` zipped depending on platform).
 
 ---
 

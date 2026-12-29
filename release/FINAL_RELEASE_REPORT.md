@@ -52,10 +52,10 @@ the-invader/
 ---
 
 ## 2. Icon Integration Results
-- **Generated Master Artwork**: Minimal retro pixel-art emblem saved as lossless 512×512 RGBA PNG at [`godot/assets/branding/the-invader-icon.png`](../godot/assets/branding/the-invader-icon.png) (`168 KB`), verified down to `16×16` and `32×32`.
+- **Generated Master Artwork**: Borderless minimal retro pixel-art emblem (`32×32` native pixel grid upscaled `16×` integer nearest-neighbor) saved as lossless 512×512 RGBA PNG at [`godot/assets/branding/the-invader-icon.png`](../godot/assets/branding/the-invader-icon.png) (`2.0 KB`), using exact game palette colors (`#000501` backdrop, `#ED2024` red alien, `#00FF00` laser, `#FFFFFF` cannon, `#00FFFF` shield bar) verified crisp down to `16×16` and `32×32`.
 - **Platform Variants**:
-  - macOS bundle icon: `godot/assets/branding/the-invader-icon.icns` (`1.0 MB`, sizes `16@2x` through `512@2x`).
-  - Windows native icon: `godot/assets/branding/the-invader-icon.ico` (`61 KB`, `16, 24, 32, 48, 64, 128, 256`).
+  - macOS bundle icon: `godot/assets/branding/the-invader-icon.icns` (`15 KB`, sizes `16@2x` through `512@2x`).
+  - Windows native icon: `godot/assets/branding/the-invader-icon.ico` (`8.6 KB`, `16, 24, 32, 48, 64, 128, 256`).
 - **Integration Verification**:
   - [`godot/project.godot`](../godot/project.godot) configures `config/version="1.0.0"`, `config/icon`, `config/macos_native_icon`, and `config/windows_native_icon`.
   - macOS `.app` (`The Invader.app/Contents/Info.plist` + `Contents/Resources/icon.icns`) contains byte-identical `the-invader-icon.icns`.
@@ -66,7 +66,7 @@ the-invader/
 
 ## 3. Cover Image Location
 - **Path**: [`release/branding/the-invader-cover.png`](branding/the-invader-cover.png)
-- **Dimensions & Format**: `630 × 500` pixels (`315:250` itch.io ratio), PNG (`109 KB`), built from Matrix-tinted `bg.png`, actual `sprites.png` sprites/projectiles, target reticle & shield arcs, official icon emblem, and crisp **THE INVADER** typography.
+- **Dimensions & Format**: `630 × 500` pixels (`315:250` itch.io ratio, integer `2×` nearest-neighbor upscale from a crisp `315×250` retro pixel canvas), PNG (`7.6 KB`), built from quantized Matrix-tinted `bg.png`, unmodified `sprites.png` aliens/bombs/cannon, corner lock ticks, pixel shield arc, and custom bitmap **THE INVADER** typography.
 
 ---
 
@@ -94,9 +94,9 @@ Exported from [`godot/export_presets.cfg`](../godot/export_presets.cfg) with `ex
 ## 6. Archive Sizes & Checksums
 | Archive (`release/packages/`) | Size | SHA-256 |
 |---|---|---|
-| `The-Invader-macOS-Universal.zip` | `60 MB` | `8e6b5bee8cd37f1a13528d262f5dfed1765f18793c11b39c602e02578d8ddb46` |
-| `The-Invader-Windows-x86_64.zip` | `38 MB` | `1f94631ffb288206b47b7b574a3a136736ba866e8f33a6f8ebafb12a01bdb04e` |
-| `The-Invader-Linux-x86_64.zip` | `29 MB` | `df468e8f74974b0d08a100bfa73da35b7bfd642248d555a4c2709a8a90d3de19` |
+| `The-Invader-macOS-Universal.zip` | `58 MB` | `45fc993f424ac8aca8310a99c56c25ffb34abde14d81fd03b080dd2482e39350` |
+| `The-Invader-Windows-x86_64.zip` | `36 MB` | `c407cec89a8214e78b01bce9b9f3037027ee276244d45bdd67322b099040b6d7` |
+| `The-Invader-Linux-x86_64.zip` | `27 MB` | `593cc02f716eb8a4f601142bae5e4fc4bfd330080d8e5071d53382aa732e662d` |
 
 ---
 

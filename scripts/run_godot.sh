@@ -10,5 +10,4 @@ if ! command -v godot >/dev/null 2>&1; then
     exit 1
 fi
 
-"$SCRIPT_DIR/sync_assets.sh" >/dev/null
 exec godot --path godot "$@"

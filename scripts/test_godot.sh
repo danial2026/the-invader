@@ -10,8 +10,6 @@ if ! command -v godot >/dev/null 2>&1; then
     exit 1
 fi
 
-"$SCRIPT_DIR/sync_assets.sh" >/dev/null
-
 # Ensure Godot user data/cache path is writable even under restricted sandboxes.
 if [ ! -w "${HOME}/Library/Application Support" ] 2>/dev/null && [ ! -w "${HOME}/.local/share" ] 2>/dev/null; then
     export HOME="/tmp/godot_home"

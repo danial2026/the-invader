@@ -1,13 +1,13 @@
-# Go to Godot 4.7.2 Architecture Map
+# Go to Godot 4.7.2 Migration Map
 
-This document maps each original Go subsystem in `cmd/` and `internal/` to its native Godot 4.7.2 counterpart under `godot/`, preserving full behavioral and narrative parity while keeping the Go terminal edition functional.
+This reference documents how the original Go implementation (retired from `HEAD` after migration) maps onto the native Godot 4.7.2 architecture under `godot/`.
 
 ---
 
 ## Subsystem Mapping
 
-| Subsystem | Original Go Source | Native Godot Equivalent | Parity Notes |
-|-----------|--------------------|-------------------------|--------------|
+| Subsystem | Retired Go Origin | Native Godot Implementation | Parity Notes |
+|-----------|-------------------|-----------------------------|--------------|
 | Entry Point & Flags | `cmd/invaders/main.go` | `godot/scenes/Main.tscn`, `godot/scripts/main.gd` | Supports `--ai` CLI user flag and full 60Hz deterministic simulation (`step_simulation`). |
 | Configuration & Sprite Atlas | `internal/game/types.go` | `godot/scripts/core/game_config.gd` | Preserves `1100×600` layout (`600` playfield / `500` HUD), exact `sprites.png` crop rects, Matrix green background tint, and procedural fallbacks. |
 | Biographies & Traits | `internal/game/helper.go`, `data/aliens.json` | `godot/scripts/core/bio_loader.gd`, `godot/assets/data/aliens.json` | Loads, validates, and sanitizes all 22 characters, stories, family/friend ties, and maps all 7 profiles. |

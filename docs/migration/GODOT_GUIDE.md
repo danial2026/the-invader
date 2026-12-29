@@ -1,17 +1,9 @@
-# Godot 4.7.2 Port Guide
+# Godot 4.7.2 Guide
 
 ## Requirements
 - **Godot Engine 4.7+** (`godot` in `PATH`, tested on `4.7.2.stable`)
-- Repository assets synced via `scripts/sync_assets.sh`
 
-## Asset Sync
-Keep `godot/assets/` synchronized with the canonical root `data/` and `imgs/` directories:
-
-```bash
-./scripts/sync_assets.sh
-```
-
-## Running the Godot Game
+## Running the Game
 Launch visually in normal mode or Autonomous Pilot (`--ai`) mode:
 
 ```bash
@@ -26,7 +18,7 @@ godot --path godot
 godot --path godot -- --ai
 ```
 
-## Running Headless Godot Tests
+## Running Headless Tests
 Execute all GDScript unit and integration tests (`test_bio_loader`, `test_ai_system`, `test_combat_and_narratives`, `test_scene_flow`):
 
 ```bash

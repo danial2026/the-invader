@@ -32,6 +32,8 @@ var phase_fire_mult: float = 1.0
 var _evasion_cooldown: int = 0
 var _evasion_burst: int = 0
 var _evasion_dir: int = 0
+var _threat_buf: Dictionary = {"found": false, "time_to_impact": INF, "predicted_x": 0.0, "evade_dir": 0}
+var _evade_res: Dictionary = {"evaded": false, "pos": Vector2.ZERO}
 var _rng: RandomNumberGenerator
 
 
@@ -164,17 +166,23 @@ func _try_evade(pos: Vector2, size: Vector2, beams: Array, bounds: Rect2, mult: 
 		evading = true
 		if _evasion_burst == 0:
 			_evasion_cooldown = evasion_cooldown_ticks
-		return {"evaded": true, "pos": pos}
+		_evade_res["evaded"] = true
+		_evade_res["pos"] = pos
+		return _evade_res
 
 	if _evasion_cooldown > 0:
-		return {"evaded": false, "pos": pos}
+		_evade_res["evaded"] = false
+		_evade_res["pos"] = pos
+		return _evade_res
 
 	var eff_lookahead := maxf(4.0, lookahead * evasion_lookahead_scale)
-	var threat := ThreatEval.evaluate_threat(pos, size, true, beams, threat_radius, eff_lookahead, bounds, min_beam_age_ticks)
-	if not threat["found"]:
-		return {"evaded": false, "pos": pos}
+	ThreatEval.evaluate_threat_into(_threat_buf, pos, size, true, beams, threat_radius, eff_lookahead, bounds, min_beam_age_ticks)
+	if not _threat_buf["found"]:
+		_evade_res["evaded"] = false
+		_evade_res["pos"] = pos
+		return _evade_res
 
-	_evasion_dir = int(threat["evade_dir"])
+	_evasion_dir = int(_threat_buf["evade_dir"])
 	_evasion_burst = 2 if evasion_cooldown_ticks > 0 else 0
 	var step := maxf(1.5, float(speed * mult) * evasion_step_scale)
 	pos.x += float(_evasion_dir) * step
@@ -182,7 +190,9 @@ func _try_evade(pos: Vector2, size: Vector2, beams: Array, bounds: Rect2, mult: 
 	evasion_count += 1
 	if _evasion_burst == 0 and evasion_cooldown_ticks > 0:
 		_evasion_cooldown = evasion_cooldown_ticks
-	return {"evaded": true, "pos": pos}
+	_evade_res["evaded"] = true
+	_evade_res["pos"] = pos
+	return _evade_res
 
 
 func _move_aggressive(pos: Vector2, size: Vector2, cannon_pos: Vector2, cannon_alive: bool, beams: Array, bounds: Rect2) -> Vector2:

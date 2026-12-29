@@ -70,6 +70,9 @@ var _loading_step: int = 0
 var _loading_timer: float = 0.0
 var _loading_done: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _persisted_difficulty_id: String = ""
+var _enemy_state_buf: Dictionary = {"pos": Vector2.ZERO, "size": Vector2.ZERO, "alive": true}
+var _hud_cards_buf: Array[Dictionary] = []
 
 var _bg_rect: TextureRect
 var _start_screen: StartScreen
@@ -100,20 +103,23 @@ func _ready() -> void:
 func _load_saved_difficulty() -> void:
 	if DisplayServer.get_name() == "headless":
 		difficulty_id = "standard"
+		_persisted_difficulty_id = difficulty_id
 		return
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		var saved := str(cfg.get_value("gameplay", "difficulty", "standard")).to_lower()
 		if saved in ["relaxed", "standard", "intense"]:
 			difficulty_id = saved
+			_persisted_difficulty_id = saved
 
 
 func _save_difficulty() -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or difficulty_id == _persisted_difficulty_id:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("gameplay", "difficulty", difficulty_id)
-	cfg.save(SETTINGS_PATH)
+	if cfg.save(SETTINGS_PATH) == OK:
+		_persisted_difficulty_id = difficulty_id
 
 
 func set_difficulty_by_name(name_str: String, save_pref: bool = false) -> void:
@@ -229,16 +235,7 @@ func start_battle(count: int, seed_val: int = 0) -> void:
 	if seed_val != 0:
 		_rng.seed = seed_val
 
-	# Immediately remove all previous session nodes so no stale entities linger in the frame.
-	for child in _playfield.get_children():
-		_playfield.remove_child(child)
-		child.queue_free()
-	aliens.clear()
-	alien_ai.clear()
-	beams.clear()
-	bombs.clear()
-	effects.clear()
-	auto_pilot.reset()
+	_clear_playfield()
 
 	score = 0
 	loop_tick = 0
@@ -319,6 +316,28 @@ func start_battle(count: int, seed_val: int = 0) -> void:
 	state = GameState.PLAYING
 	_update_screen_visibility()
 	_refresh_hud()
+
+
+func _exit_tree() -> void:
+	_clear_playfield()
+	active_bios.clear()
+	all_alien_data.clear()
+	_hud_cards_buf.clear()
+
+
+func _clear_playfield() -> void:
+	if _playfield != null:
+		for child in _playfield.get_children():
+			_playfield.remove_child(child)
+			if is_instance_valid(child):
+				child.free()
+	cannon = null
+	aliens.clear()
+	alien_ai.clear()
+	beams.clear()
+	bombs.clear()
+	effects.clear()
+	auto_pilot.reset()
 
 
 func _update_screen_visibility() -> void:
@@ -569,18 +588,14 @@ func _apply_autopilot() -> void:
 	if cannon == null or not cannon.alive:
 		return
 	var bounds := Rect2(0, 0, GameConfig.GAME_WIDTH, GameConfig.WINDOW_HEIGHT - 40)
-	var active_aliens: Array[EnemyShip] = []
-	for a in aliens:
-		if a != null and a.alive and a.active_in_arena:
-			active_aliens.append(a)
 	var act := auto_pilot.decide(
 		cannon.pos,
 		cannon.size,
 		cannon.ammo,
 		cannon.alive,
-		_build_sprite_views(active_aliens),
-		_build_sprite_views(bombs),
-		_build_sprite_views(beams),
+		aliens,
+		bombs,
+		beams,
 		bounds
 	)
 	var spd := difficulty.player_move_speed if difficulty != null else 4.8
@@ -670,7 +685,6 @@ func _active_enemy_projectile_cap() -> int:
 
 func _update_aliens() -> void:
 	var bounds := Rect2(0, 0, GameConfig.GAME_WIDTH, GameConfig.WINDOW_HEIGHT - 80)
-	var beam_views := _build_sprite_views(beams)
 	var proj_cap := _active_enemy_projectile_cap()
 
 	for i in aliens.size():
@@ -687,16 +701,18 @@ func _update_aliens() -> void:
 			if alien.step_telegraph():
 				_fire_enemy_bomb(alien)
 		else:
-			var enemy_state := {"pos": alien.pos, "size": alien.size, "alive": alien.alive}
+			_enemy_state_buf["pos"] = alien.pos
+			_enemy_state_buf["size"] = alien.size
+			_enemy_state_buf["alive"] = alien.alive
 			var wants_shoot := alien_ai[i].update_enemy(
-				enemy_state,
+				_enemy_state_buf,
 				cannon.pos if cannon != null else Vector2.ZERO,
 				cannon.size if cannon != null else Vector2.ZERO,
 				cannon != null and cannon.alive,
-				beam_views,
+				beams,
 				bounds
 			)
-			alien.pos = enemy_state["pos"]
+			alien.pos = _enemy_state_buf["pos"]
 			if wants_shoot and global_fire_cooldown <= 0 and bombs.size() < proj_cap:
 				var tel := difficulty.enemy_telegraph_ticks if difficulty != null else 18
 				alien.begin_telegraph(tel)
@@ -956,24 +972,25 @@ func _refresh_hud() -> void:
 	var page := ui_page % total_pages
 	var start_idx := page * 7
 	var end_idx := mini(aliens.size(), start_idx + 7)
-	var cards: Array[Dictionary] = []
+	var count := end_idx - start_idx
+	if _hud_cards_buf.size() != count:
+		_hud_cards_buf.resize(count)
+		for k in count:
+			if _hud_cards_buf[k] == null or _hud_cards_buf[k].is_empty():
+				_hud_cards_buf[k] = {}
 
-	for i in range(start_idx, end_idx):
+	for slot_idx in count:
+		var i := start_idx + slot_idx
 		var alien := aliens[i]
 		var bio := active_bios[i]
-		var story_info := _resolve_story_entry(i, alien.alien_name, bio)
-		cards.append({
-			"name": alien.alien_name,
-			"personality": bio["personality"],
-			"bio": bio["bio"],
-			"alive": alien.alive,
-			"in_arena": alien.active_in_arena,
-			"alpha": story_alphas[i],
-			"story_title": story_info["title"],
-			"story_person": story_info["person"],
-			"story_text": story_info["text"],
-			"title_color": story_info["color"],
-		})
+		var card: Dictionary = _hud_cards_buf[slot_idx]
+		card["name"] = alien.alien_name
+		card["personality"] = bio["personality"]
+		card["bio"] = bio["bio"]
+		card["alive"] = alien.alive
+		card["in_arena"] = alien.active_in_arena
+		card["alpha"] = story_alphas[i]
+		_resolve_story_into(i, alien.alien_name, bio, card)
 
 	var diff_label := difficulty.display_name if difficulty != null else difficulty_id
 	_hud.update_hud(
@@ -985,11 +1002,11 @@ func _refresh_hud() -> void:
 		_phase_label(),
 		page,
 		total_pages,
-		cards
+		_hud_cards_buf
 	)
 
 
-func _resolve_story_entry(idx: int, alien_name: String, data: Dictionary) -> Dictionary:
+func _resolve_story_into(idx: int, alien_name: String, data: Dictionary, out: Dictionary) -> void:
 	var cycle := info_cycles[idx] if idx < info_cycles.size() else 0
 	var seq := idx + (story_indices[idx] if idx < story_indices.size() else 0)
 	var stories: Array = data.get("stories", [])
@@ -997,52 +1014,32 @@ func _resolve_story_entry(idx: int, alien_name: String, data: Dictionary) -> Dic
 	var friends: Array = data.get("friends", [])
 
 	if cycle < stories.size():
-		return {
-			"title": "PERSONAL MEMORY",
-			"person": alien_name,
-			"text": str(stories[cycle]),
-			"color": Color(0.39, 1.0, 0.39, 1.0),
-		}
+		out["story_title"] = "PERSONAL MEMORY"
+		out["story_person"] = alien_name
+		out["story_text"] = str(stories[cycle])
+		out["title_color"] = Color(0.39, 1.0, 0.39, 1.0)
+		return
 	var rem := cycle - stories.size()
 	if rem < family.size():
 		var rel: Dictionary = family[rem]
 		var r_stories: Array = rel.get("stories", [])
 		var txt := str(r_stories[seq % r_stories.size()]) if not r_stories.is_empty() else ""
-		return {
-			"title": "FAMILY: " + str(rel.get("relation", "")),
-			"person": str(rel.get("name", "")),
-			"text": txt,
-			"color": Color(1.0, 0.39, 1.0, 1.0),
-		}
+		out["story_title"] = "FAMILY: " + str(rel.get("relation", ""))
+		out["story_person"] = str(rel.get("name", ""))
+		out["story_text"] = txt
+		out["title_color"] = Color(1.0, 0.39, 1.0, 1.0)
+		return
 	rem -= family.size()
 	if rem < friends.size():
 		var fr: Dictionary = friends[rem]
 		var f_stories: Array = fr.get("stories", [])
 		var txt := str(f_stories[seq % f_stories.size()]) if not f_stories.is_empty() else ""
-		return {
-			"title": "FRIEND: " + str(fr.get("relation", "")),
-			"person": str(fr.get("name", "")),
-			"text": txt,
-			"color": Color(0.39, 0.78, 1.0, 1.0),
-		}
-	return {"title": "", "person": "", "text": "", "color": Color.WHITE}
-
-
-func _build_sprite_views(nodes: Array) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for node in nodes:
-		if node == null:
-			continue
-		var vel_val := Vector2.ZERO
-		var age_val := 0
-		if node is Projectile:
-			vel_val = node.vel
-			age_val = node.age
-		out.append({
-			"alive": node.alive,
-			"pos": node.pos,
-			"size": node.size,
-			"vel": vel_val,
-			"age": age_val,
-		})
-	return out
+		out["story_title"] = "FRIEND: " + str(fr.get("relation", ""))
+		out["story_person"] = str(fr.get("name", ""))
+		out["story_text"] = txt
+		out["title_color"] = Color(0.39, 0.78, 1.0, 1.0)
+		return
+	out["story_title"] = ""
+	out["story_person"] = ""
+	out["story_text"] = ""
+	out["title_color"] = Color.WHITE

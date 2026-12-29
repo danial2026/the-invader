@@ -17,6 +17,10 @@ var anim_tick: int = 0
 
 var _sprite: Sprite2D
 var _ammo_label: Label
+var _last_ammo_shown: int = -1
+var _last_alive_shown: bool = false
+var _last_flash_active: bool = false
+var _last_shields_shown: int = -1
 
 
 func setup(start_pos: Vector2, sprite_sheet: Texture2D) -> void:
@@ -127,10 +131,21 @@ func _update_visuals() -> void:
 			_sprite.modulate = Color(0.7, 1.0, 1.0, 0.65)
 		else:
 			_sprite.modulate = Color.WHITE
-	if _ammo_label != null:
+	if _ammo_label != null and (_last_ammo_shown != ammo or _last_alive_shown != alive):
+		_last_ammo_shown = ammo
+		_last_alive_shown = alive
 		_ammo_label.visible = alive
-		_ammo_label.text = "AMMO: %d" % ammo
-	queue_redraw()
+		if alive:
+			_ammo_label.text = "AMMO: %d" % ammo
+	var flash_now := hit_flash_ticks > 0
+	if alive and (shields > 0 or flash_now or _last_flash_active or _last_shields_shown != shields):
+		_last_flash_active = flash_now
+		_last_shields_shown = shields
+		queue_redraw()
+	elif not alive and _last_shields_shown != -1:
+		_last_flash_active = false
+		_last_shields_shown = -1
+		queue_redraw()
 
 
 func _draw() -> void:

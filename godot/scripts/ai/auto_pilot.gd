@@ -16,6 +16,8 @@ var last_secondary_shot: int = 20
 var min_shot_gap: int = 8
 var secondary_shot_gap: int = 22
 
+var _target_buf: Dictionary = {"pos": Vector2.ZERO, "size": Vector2.ZERO}
+
 
 func reset() -> void:
 	last_shot = 10
@@ -46,13 +48,12 @@ func decide(
 	if baseline_y > bounds.position.y and cannon_pos.y < baseline_y - 10.0:
 		return Action.MOVE_DOWN
 
-	var target := _select_target(cannon_pos, cannon_size, aliens)
-	if target.is_empty():
+	if not _select_target_into(cannon_pos, cannon_size, aliens, _target_buf):
 		return Action.NONE
 
 	var cannon_center_x := cannon_pos.x + cannon_size.x * 0.5
-	var tpos: Vector2 = target["pos"]
-	var tsize: Vector2 = target["size"]
+	var tpos: Vector2 = _target_buf["pos"]
+	var tsize: Vector2 = _target_buf["size"]
 	var target_center_x := tpos.x + tsize.x * 0.5
 
 	if _has_interceptable_bomb(cannon_pos, cannon_size, bombs) and last_secondary_shot >= secondary_shot_gap and cannon_ammo >= 2:
@@ -79,12 +80,24 @@ func decide(
 func _has_interceptable_bomb(cannon_pos: Vector2, cannon_size: Vector2, bombs: Array) -> bool:
 	var cannon_center_x := cannon_pos.x + cannon_size.x * 0.5
 	for bomb in bombs:
-		if bomb == null or not bool(bomb.get("alive")):
+		if bomb == null:
 			continue
-		var bpos: Vector2 = bomb.get("pos")
-		if bpos.y >= cannon_pos.y:
+		var is_alive := false
+		var bpos := Vector2.ZERO
+		var bsize := Vector2.ZERO
+		if bomb is Projectile:
+			var p: Projectile = bomb
+			is_alive = p.alive
+			bpos = p.pos
+			bsize = p.size
+		else:
+			is_alive = bool(bomb.get("alive"))
+			if not is_alive:
+				continue
+			bpos = bomb.get("pos")
+			bsize = bomb.get("size")
+		if not is_alive or bpos.y >= cannon_pos.y:
 			continue
-		var bsize: Vector2 = bomb.get("size")
 		var bomb_center_x := bpos.x + bsize.x * 0.5
 		if absf(bomb_center_x - cannon_center_x) <= 10.0 and cannon_pos.y - bpos.y <= 220.0:
 			return true
@@ -101,14 +114,28 @@ func _dodge_threats(cannon_pos: Vector2, cannon_size: Vector2, aliens: Array, bo
 	var found := false
 
 	for bomb in bombs:
-		if bomb == null or not bool(bomb.get("alive")):
+		if bomb == null:
 			continue
-		var bpos: Vector2 = bomb.get("pos")
-		if bpos.y > cannon_pos.y + cannon_size.y:
+		var is_alive := false
+		var bpos := Vector2.ZERO
+		var bvel := Vector2.ZERO
+		var bsize := Vector2.ZERO
+		if bomb is Projectile:
+			var p: Projectile = bomb
+			is_alive = p.alive
+			bpos = p.pos
+			bvel = p.vel
+			bsize = p.size
+		else:
+			is_alive = bool(bomb.get("alive"))
+			if not is_alive:
+				continue
+			bpos = bomb.get("pos")
+			bvel = bomb.get("vel")
+			bsize = bomb.get("size")
+		if not is_alive or bpos.y > cannon_pos.y + cannon_size.y:
 			continue
-		var bvel: Vector2 = bomb.get("vel")
 		var vy := bvel.y if bvel.y > 0.0 else 10.0
-		var bsize: Vector2 = bomb.get("size")
 		var bomb_center_x := bpos.x + bsize.x * 0.5
 		var bomb_center_y := bpos.y + bsize.y * 0.5
 		var t := maxf(0.0, (cannon_center_y - bomb_center_y) / vy)
@@ -123,10 +150,24 @@ func _dodge_threats(cannon_pos: Vector2, cannon_size: Vector2, aliens: Array, bo
 
 	if not found:
 		for alien in aliens:
-			if alien == null or not bool(alien.get("alive")):
+			if alien == null:
 				continue
-			var apos: Vector2 = alien.get("pos")
-			var asize: Vector2 = alien.get("size")
+			var is_alive := false
+			var apos := Vector2.ZERO
+			var asize := Vector2.ZERO
+			if alien is EnemyShip:
+				var a: EnemyShip = alien
+				is_alive = a.alive and a.active_in_arena
+				apos = a.pos
+				asize = a.size
+			else:
+				is_alive = bool(alien.get("alive"))
+				if not is_alive:
+					continue
+				apos = alien.get("pos")
+				asize = alien.get("size")
+			if not is_alive:
+				continue
 			var dy := cannon_pos.y - (apos.y + asize.y)
 			if dy > 45.0 or dy < -asize.y:
 				continue
@@ -167,19 +208,47 @@ static func _choose_horizontal_evasion(
 
 
 func _select_target(cannon_pos: Vector2, cannon_size: Vector2, aliens: Array) -> Dictionary:
+	var res := {}
+	_select_target_into(cannon_pos, cannon_size, aliens, res)
+	return res
+
+
+func _select_target_into(cannon_pos: Vector2, cannon_size: Vector2, aliens: Array, out: Dictionary) -> bool:
 	var cannon_center_x := cannon_pos.x + cannon_size.x * 0.5
-	var best: Dictionary = {}
+	var best_pos := Vector2.ZERO
+	var best_size := Vector2.ZERO
 	var best_score := INF
+	var found := false
 
 	for alien in aliens:
-		if alien == null or not bool(alien.get("alive")):
+		if alien == null:
 			continue
-		var apos: Vector2 = alien.get("pos")
-		var asize: Vector2 = alien.get("size")
+		var is_alive := false
+		var apos := Vector2.ZERO
+		var asize := Vector2.ZERO
+		if alien is EnemyShip:
+			var a: EnemyShip = alien
+			is_alive = a.alive and a.active_in_arena
+			apos = a.pos
+			asize = a.size
+		else:
+			is_alive = bool(alien.get("alive"))
+			if not is_alive:
+				continue
+			apos = alien.get("pos")
+			asize = alien.get("size")
+		if not is_alive:
+			continue
 		var alien_center_x := apos.x + asize.x * 0.5
 		var horiz_dist := absf(alien_center_x - cannon_center_x)
 		var score := horiz_dist - apos.y * 0.25
 		if score < best_score:
 			best_score = score
-			best = {"pos": apos, "size": asize}
-	return best
+			best_pos = apos
+			best_size = asize
+			found = true
+
+	if found:
+		out["pos"] = best_pos
+		out["size"] = best_size
+	return found

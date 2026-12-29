@@ -94,9 +94,9 @@ Exported from [`godot/export_presets.cfg`](../godot/export_presets.cfg) with `ex
 ## 6. Archive Sizes & Checksums
 | Archive (`release/packages/`) | Size | SHA-256 |
 |---|---|---|
-| `The-Invader-macOS-Universal.zip` | `58 MB` | `45fc993f424ac8aca8310a99c56c25ffb34abde14d81fd03b080dd2482e39350` |
-| `The-Invader-Windows-x86_64.zip` | `36 MB` | `c407cec89a8214e78b01bce9b9f3037027ee276244d45bdd67322b099040b6d7` |
-| `The-Invader-Linux-x86_64.zip` | `27 MB` | `593cc02f716eb8a4f601142bae5e4fc4bfd330080d8e5071d53382aa732e662d` |
+| `The-Invader-macOS-Universal.zip` | `58 MB` | `02ba379e0edb8cb75efa51300019b38776265015538e4a12f163f83fb97b7394` |
+| `The-Invader-Windows-x86_64.zip` | `36 MB` | `e6d5c68820429a8ec86eadca394066e4f6690f24dc4f2bcf925c7a3d5a4c655c` |
+| `The-Invader-Linux-x86_64.zip` | `27 MB` | `8235176ad5a8267252f4f24e8bfccd0b81c5f74609597e55ae862ecf2fb4d13e` |
 
 ---
 
@@ -120,7 +120,8 @@ Executed `HOME=/tmp/godot_home ./scripts/test_godot.sh` after all final code/tes
 - `[PASS] test_combat_and_narratives`
 - `[PASS] test_scene_flow`
 - `[PASS] test_difficulty_and_pacing` (including release version `1.0.0`, icon asset resolution, and `22`-record `res://` loading)
-- **Total**: **`5/5` test suites passed (`1833` assertions, `0` failures)**.
+- `[PASS] test_memory_and_lifecycle` (zero-orphan restarts, 200x AI toggle stability, extended memory/log bounds, Projectile vs Dictionary parity)
+- **Total**: **`6/6` test suites passed (`1884` assertions, `0` failures)**.
 
 ---
 

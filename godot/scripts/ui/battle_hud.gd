@@ -152,6 +152,12 @@ func _init_card_pool() -> void:
 			"st_title": st_title,
 			"st_person": st_person,
 			"st_text": st_text,
+			"name_col": Color(-1, -1, -1, -1),
+			"trait_col": Color(-1, -1, -1, -1),
+			"bio_col": Color(-1, -1, -1, -1),
+			"st_title_col": Color(-1, -1, -1, -1),
+			"st_person_col": Color(-1, -1, -1, -1),
+			"st_text_col": Color(-1, -1, -1, -1),
 		})
 
 
@@ -293,13 +299,18 @@ func _update_card_pool(cards: Array[Dictionary]) -> void:
 			n_col = Color(0.55, 0.55, 0.55, 1.0)
 		elif not in_arena:
 			n_col = Color(0.55, 0.85, 0.55, 1.0)
-		name_lbl.add_theme_color_override("font_color", n_col)
+		if slot["name_col"] != n_col:
+			slot["name_col"] = n_col
+			name_lbl.add_theme_color_override("font_color", n_col)
 
 		var trait_lbl: Label = slot["trait_lbl"]
 		var next_trait := "Trait: " + str(card.get("personality", ""))
 		if trait_lbl.text != next_trait:
 			trait_lbl.text = next_trait
-		trait_lbl.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8, 1.0) if alive else Color(0.4, 0.4, 0.4, 1.0))
+		var t_col := Color(0.8, 0.8, 0.8, 1.0) if alive else Color(0.4, 0.4, 0.4, 1.0)
+		if slot["trait_col"] != t_col:
+			slot["trait_col"] = t_col
+			trait_lbl.add_theme_color_override("font_color", t_col)
 
 		var bio_lbl: Label = slot["bio_lbl"]
 		var bio_short := str(card.get("bio", ""))
@@ -307,7 +318,10 @@ func _update_card_pool(cards: Array[Dictionary]) -> void:
 			bio_short = bio_short.substr(0, 32) + "..."
 		if bio_lbl.text != bio_short:
 			bio_lbl.text = bio_short
-		bio_lbl.add_theme_color_override("font_color", Color.WHITE if alive else Color(0.4, 0.4, 0.4, 1.0))
+		var b_col := Color.WHITE if alive else Color(0.4, 0.4, 0.4, 1.0)
+		if slot["bio_col"] != b_col:
+			slot["bio_col"] = b_col
+			bio_lbl.add_theme_color_override("font_color", b_col)
 
 		var alpha: float = float(card.get("alpha", 1.0))
 		var title_col: Color = card.get("title_color", Color(0.4, 1.0, 0.4, 1.0))
@@ -319,7 +333,9 @@ func _update_card_pool(cards: Array[Dictionary]) -> void:
 		var next_st_title := str(card.get("story_title", ""))
 		if st_title.text != next_st_title:
 			st_title.text = next_st_title
-		st_title.add_theme_color_override("font_color", title_col)
+		if slot["st_title_col"] != title_col:
+			slot["st_title_col"] = title_col
+			st_title.add_theme_color_override("font_color", title_col)
 
 		var st_person: Label = slot["st_person"]
 		var next_person := str(card.get("story_person", ""))
@@ -327,7 +343,9 @@ func _update_card_pool(cards: Array[Dictionary]) -> void:
 			st_person.text = next_person
 		var p_col := Color.WHITE if alive else Color(0.4, 0.4, 0.4, 1.0)
 		p_col.a = alpha
-		st_person.add_theme_color_override("font_color", p_col)
+		if slot["st_person_col"] != p_col:
+			slot["st_person_col"] = p_col
+			st_person.add_theme_color_override("font_color", p_col)
 
 		var st_text: Label = slot["st_text"]
 		var next_text := str(card.get("story_text", ""))
@@ -335,7 +353,9 @@ func _update_card_pool(cards: Array[Dictionary]) -> void:
 			st_text.text = next_text
 		var s_col := Color(0.8, 0.8, 0.8, 1.0) if alive else Color(0.32, 0.32, 0.32, 1.0)
 		s_col.a = alpha
-		st_text.add_theme_color_override("font_color", s_col)
+		if slot["st_text_col"] != s_col:
+			slot["st_text_col"] = s_col
+			st_text.add_theme_color_override("font_color", s_col)
 
 
 func set_overlay_state(paused: bool, confirm_quit: bool, game_over: bool, game_over_text: String = "") -> void:

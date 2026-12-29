@@ -5,6 +5,7 @@ static func run_all(t) -> void:
 	_test_threat_evaluation(t)
 	_test_all_seven_profiles_and_bounds(t)
 	_test_autopilot_evasion_and_targeting(t)
+	_test_evasion_cooldown_and_min_beam_age(t)
 
 
 static func _test_threat_evaluation(t) -> void:
@@ -91,3 +92,24 @@ static func _test_autopilot_evasion_and_targeting(t) -> void:
 	var wall_bomb := {"alive": true, "pos": Vector2(12, 460), "size": Vector2(6, 9), "vel": Vector2(0, 10)}
 	var wall_act := bot.decide(Vector2(0, 520), Vector2(18, 13), 100, true, [alien], [wall_bomb], [], bounds)
 	t.assert_true(wall_act != AutoPilot.Action.MOVE_LEFT, "AutoPilot must not dodge left past wall boundary")
+
+
+static func _test_evasion_cooldown_and_min_beam_age(t) -> void:
+	var bounds := Rect2(0, 0, 600, 520)
+	var std := DifficultySettings.load_preset("standard")
+	var ai := EnemyAI.new("Test", BioLoader.Personality.DEFENSIVE, 11)
+	ai.apply_difficulty(std)
+
+	var enemy := {"pos": Vector2(300, 100), "size": Vector2(20, 14), "alive": true}
+	var brand_new_beam := {"alive": true, "pos": Vector2(308, 220), "size": Vector2(3, 10), "vel": Vector2(0, -13.5), "age": 0}
+	ai.update_enemy(enemy, Vector2(300, 550), Vector2(18, 13), true, [brand_new_beam], bounds)
+	t.assert_false(ai.evading, "enemy must not react on frame 0 before min_beam_age_ticks")
+
+	var aged_beam := {"alive": true, "pos": Vector2(308, 180), "size": Vector2(3, 10), "vel": Vector2(0, -13.5), "age": std.enemy_min_beam_age_ticks}
+	ai.update_enemy(enemy, Vector2(300, 550), Vector2(18, 13), true, [aged_beam], bounds)
+	t.assert_true(ai.evading, "enemy should evade once beam reaches min_beam_age_ticks within lookahead")
+
+	# Exhaust commit burst, then verify cooldown blocks immediate repeat evasion.
+	for _i in 4:
+		ai.update_enemy(enemy, Vector2(300, 550), Vector2(18, 13), true, [aged_beam], bounds)
+	t.assert_false(ai.evading, "enemy must enter evasion recovery cooldown instead of dodging endlessly")

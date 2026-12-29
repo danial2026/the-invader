@@ -13,8 +13,13 @@ enum Action {
 
 var last_shot: int = 10
 var last_secondary_shot: int = 20
-var min_shot_gap: int = 6
-var secondary_shot_gap: int = 18
+var min_shot_gap: int = 8
+var secondary_shot_gap: int = 22
+
+
+func reset() -> void:
+	last_shot = 10
+	last_secondary_shot = 20
 
 
 func decide(

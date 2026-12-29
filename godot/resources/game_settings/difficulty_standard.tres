@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DifficultySettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/difficulty_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_id = "standard"
+display_name = "Standard"
+description = "Default tactical challenge with clear attack telegraphs and steady escalation."
+player_move_speed = 4.8
+primary_beam_speed = 13.5
+primary_cooldown_ticks = 8
+secondary_beam_speed = 18.0
+secondary_cooldown_ticks = 22
+starting_shields = 3
+shield_invuln_ticks = 32
+cannon_hitbox_forgiveness = 2.0
+shield_regen_on_phase = 0
+enemy_speed_scale = 0.62
+enemy_evasion_lookahead_scale = 0.55
+enemy_evasion_cooldown_ticks = 26
+enemy_evasion_step_scale = 0.72
+enemy_min_beam_age_ticks = 4
+enemy_fire_rate_scale = 0.44
+enemy_bomb_speed = 5.8
+enemy_bolt_speed = 7.2
+enemy_telegraph_ticks = 17
+max_simultaneous_enemy_projectiles = 5
+global_fire_cooldown_ticks = 19
+opening_active_count = 3
+mid_wave_count = 2
+opening_fire_multiplier = 0.60
+mid_fire_multiplier = 0.92
+late_fire_multiplier = 1.18
+late_bonus_projectile_cap = 1

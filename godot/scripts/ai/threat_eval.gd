@@ -11,7 +11,8 @@ static func evaluate_threat(
 	beams: Array,
 	threat_radius: float,
 	lookahead_frames: float,
-	bounds: Rect2
+	bounds: Rect2,
+	min_beam_age: int = 0
 ) -> Dictionary:
 	if not enemy_alive or beams.is_empty():
 		return {"found": false, "time_to_impact": INF, "predicted_x": 0.0, "evade_dir": 0}
@@ -29,8 +30,9 @@ static func evaluate_threat(
 	for beam in beams:
 		if beam == null:
 			continue
-		var alive := bool(beam.get("alive"))
-		if not alive:
+		if not bool(beam.get("alive")):
+			continue
+		if min_beam_age > 0 and int(beam.get("age")) < min_beam_age:
 			continue
 
 		var vel: Vector2 = beam.get("vel")

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DifficultySettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/difficulty_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_id = "intense"
+display_name = "Intense"
+description = "High-pressure combat with agile evasions, faster volleys, and tight counterplay."
+player_move_speed = 5.2
+primary_beam_speed = 13.5
+primary_cooldown_ticks = 8
+secondary_beam_speed = 18.0
+secondary_cooldown_ticks = 22
+starting_shields = 3
+shield_invuln_ticks = 20
+cannon_hitbox_forgiveness = 1.0
+shield_regen_on_phase = 0
+enemy_speed_scale = 0.88
+enemy_evasion_lookahead_scale = 0.72
+enemy_evasion_cooldown_ticks = 15
+enemy_evasion_step_scale = 0.90
+enemy_min_beam_age_ticks = 3
+enemy_fire_rate_scale = 0.84
+enemy_bomb_speed = 7.6
+enemy_bolt_speed = 9.2
+enemy_telegraph_ticks = 11
+max_simultaneous_enemy_projectiles = 8
+global_fire_cooldown_ticks = 9
+opening_active_count = 4
+mid_wave_count = 2
+opening_fire_multiplier = 0.88
+mid_fire_multiplier = 1.05
+late_fire_multiplier = 1.25
+late_bonus_projectile_cap = 2

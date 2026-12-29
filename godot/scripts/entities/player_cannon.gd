@@ -6,10 +6,13 @@ var size: Vector2 = GameConfig.CANNON_SPRITE.size
 var alive: bool = true
 var ammo: int = 100
 var shields: int = GameConfig.MAX_SHIELDS
+var max_shields: int = GameConfig.MAX_SHIELDS
+var hitbox_forgiveness: float = 2.0
 var shield_cooldown: int = 0
 var primary_cooldown: int = 0
 var secondary_cooldown: int = 0
 var ammo_regen_timer: int = 0
+var hit_flash_ticks: int = 0
 var anim_tick: int = 0
 
 var _sprite: Sprite2D
@@ -21,11 +24,13 @@ func setup(start_pos: Vector2, sprite_sheet: Texture2D) -> void:
 	size = GameConfig.CANNON_SPRITE.size
 	alive = true
 	ammo = 100
-	shields = GameConfig.MAX_SHIELDS
+	max_shields = GameConfig.MAX_SHIELDS
+	shields = max_shields
 	shield_cooldown = 0
 	primary_cooldown = 0
 	secondary_cooldown = 0
 	ammo_regen_timer = 0
+	hit_flash_ticks = 0
 	position = pos
 
 	_sprite = get_node_or_null("Sprite2D")
@@ -37,6 +42,7 @@ func setup(start_pos: Vector2, sprite_sheet: Texture2D) -> void:
 	_sprite.centered = false
 	_sprite.region_enabled = true
 	_sprite.region_rect = GameConfig.CANNON_SPRITE
+	_sprite.modulate = Color.WHITE
 
 	_ammo_label = get_node_or_null("AmmoLabel")
 	if _ammo_label == null:
@@ -49,6 +55,18 @@ func setup(start_pos: Vector2, sprite_sheet: Texture2D) -> void:
 	_update_visuals()
 
 
+func apply_difficulty(diff: DifficultySettings, reset_shields: bool = false) -> void:
+	if diff == null:
+		return
+	max_shields = maxi(1, diff.starting_shields)
+	hitbox_forgiveness = diff.cannon_hitbox_forgiveness
+	if reset_shields:
+		shields = max_shields
+	else:
+		shields = mini(shields, max_shields)
+	_update_visuals()
+
+
 func move_by(dx: float, dy: float, game_width: float, window_height: float) -> void:
 	pos.x = clampf(pos.x + dx, 0.0, maxf(0.0, game_width - size.x))
 	pos.y = clampf(pos.y + dy, 0.0, maxf(0.0, window_height - 50.0))
@@ -58,8 +76,14 @@ func move_by(dx: float, dy: float, game_width: float, window_height: float) -> v
 func hitbox() -> Rect2:
 	var r := Rect2(pos, size)
 	if shields > 0:
-		return r.grow(2.0)
-	return r
+		return r.grow(1.5)
+	var f := clampf(hitbox_forgiveness, 0.0, minf(size.x, size.y) * 0.35)
+	return r.grow(-f)
+
+
+func trigger_hit_flash() -> void:
+	hit_flash_ticks = 14
+	queue_redraw()
 
 
 func step_tick(frame_loop: int) -> void:
@@ -70,10 +94,16 @@ func step_tick(frame_loop: int) -> void:
 		secondary_cooldown -= 1
 	if shield_cooldown > 0:
 		shield_cooldown -= 1
-	if alive and ammo < 100:
+	if hit_flash_ticks > 0:
+		hit_flash_ticks -= 1
+	if alive and ammo < 12:
 		ammo_regen_timer += 1
-		var interval := 20 if ammo == 0 else 60
-		if ammo_regen_timer >= interval:
+		if ammo_regen_timer >= 12:
+			ammo += 1
+			ammo_regen_timer = 0
+	elif alive and ammo < 100:
+		ammo_regen_timer += 1
+		if ammo_regen_timer >= 45:
 			ammo += 1
 			ammo_regen_timer = 0
 	_update_visuals()
@@ -81,13 +111,22 @@ func step_tick(frame_loop: int) -> void:
 
 func kill() -> void:
 	alive = false
+	hit_flash_ticks = 18
 	if _sprite != null:
 		_sprite.region_rect = GameConfig.CANNON_EXPLODE
+		_sprite.modulate = Color(1.0, 0.55, 0.3, 1.0)
 	_update_visuals()
 
 
 func _update_visuals() -> void:
 	position = pos
+	if _sprite != null and alive:
+		if hit_flash_ticks > 0:
+			_sprite.modulate = Color(1.0, 0.4, 0.4, 1.0)
+		elif shield_cooldown > 0 and (shield_cooldown % 4) < 2:
+			_sprite.modulate = Color(0.7, 1.0, 1.0, 0.65)
+		else:
+			_sprite.modulate = Color.WHITE
 	if _ammo_label != null:
 		_ammo_label.visible = alive
 		_ammo_label.text = "AMMO: %d" % ammo
@@ -95,12 +134,19 @@ func _update_visuals() -> void:
 
 
 func _draw() -> void:
-	if not alive or shields <= 0:
+	if not alive:
+		return
+	if hit_flash_ticks > 0:
+		draw_rect(Rect2(-6, -6, size.x + 12, size.y + 12), Color(1.0, 0.2, 0.2, 0.45), false, 2.0)
+
+	if shields <= 0:
 		return
 	var pulse := anim_tick % 30
 	var alpha := (130.0 + float(pulse) * 4.0) / 255.0
 	var col: Color
-	if shields >= 3:
+	if shields >= 4:
+		col = Color(0.3, 1.0, 0.75, alpha)
+	elif shields == 3:
 		col = Color(0.0, 1.0, 1.0, alpha)
 	elif shields == 2:
 		col = Color(1.0, 1.0, 0.0, alpha)

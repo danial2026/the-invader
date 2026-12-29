@@ -4,6 +4,7 @@ const BioTests := preload("res://tests/test_bio_loader.gd")
 const AITests := preload("res://tests/test_ai_system.gd")
 const CombatTests := preload("res://tests/test_combat_and_narratives.gd")
 const SceneTests := preload("res://tests/test_scene_flow.gd")
+const DifficultyTests := preload("res://tests/test_difficulty_and_pacing.gd")
 
 var failures: Array[String] = []
 var assertions_passed: int = 0
@@ -23,6 +24,8 @@ func _run() -> void:
 	print("[PASS] test_combat_and_narratives")
 	await SceneTests.run_all(self)
 	print("[PASS] test_scene_flow")
+	await DifficultyTests.run_all(self)
+	print("[PASS] test_difficulty_and_pacing")
 
 	if failures.is_empty():
 		print("ALL GODOT TESTS PASSED (%d assertions)" % assertions_passed)

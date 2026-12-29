@@ -2,6 +2,7 @@ class_name SelectionScreen
 extends Control
 
 var _count_label: Label
+var _status_label: Label
 
 
 func _ready() -> void:
@@ -13,16 +14,17 @@ func _ready() -> void:
 func _build_ui() -> void:
 	if get_child_count() > 0:
 		_count_label = get_node_or_null("CenterBox/SelectorRow/CountLabel")
+		_status_label = get_node_or_null("CenterBox/StatusLabel")
 		return
 
 	var box := VBoxContainer.new()
 	box.name = "CenterBox"
 	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.offset_left = -300
-	box.offset_right = 300
-	box.offset_top = -120
-	box.offset_bottom = 120
-	box.add_theme_constant_override("separation", 20)
+	box.offset_left = -360
+	box.offset_right = 360
+	box.offset_top = -150
+	box.offset_bottom = 150
+	box.add_theme_constant_override("separation", 18)
 	add_child(box)
 
 	var title := Label.new()
@@ -57,10 +59,17 @@ func _build_ui() -> void:
 	right.add_theme_color_override("font_color", Color.WHITE)
 	row.add_child(right)
 
+	_status_label = Label.new()
+	_status_label.name = "StatusLabel"
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.add_theme_font_size_override("font_size", 14)
+	_status_label.add_theme_color_override("font_color", Color(0.0, 1.0, 1.0, 1.0))
+	box.add_child(_status_label)
+
 	var hint1 := Label.new()
-	hint1.text = "USE ARROWS OR A/D TO CHANGE"
+	hint1.text = "USE ARROWS OR A/D TO CHANGE COUNT  |  [V] DIFFICULTY  |  [M] MODE"
 	hint1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint1.add_theme_font_size_override("font_size", 14)
+	hint1.add_theme_font_size_override("font_size", 13)
 	hint1.add_theme_color_override("font_color", Color.WHITE)
 	box.add_child(hint1)
 
@@ -80,3 +89,10 @@ func set_count(count: int, max_count: int) -> void:
 		_count_label.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4, 1.0))
 	else:
 		_count_label.add_theme_color_override("font_color", Color(0.0, 1.0, 0.0, 1.0))
+
+
+func set_setup_info(diff_name: String, ai_mode: bool) -> void:
+	if _status_label == null:
+		return
+	var mode_str := "AUTO-PILOT" if ai_mode else "SINGLE PLAYER"
+	_status_label.text = "DIFFICULTY: %s   |   MODE: %s" % [diff_name.to_upper(), mode_str]

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="DifficultySettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/difficulty_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_id = "relaxed"
+display_name = "Relaxed"
+description = "Forgiving pace, longer telegraphs, lower projectile density, and 4 shield layers."
+player_move_speed = 5.0
+primary_beam_speed = 14.0
+primary_cooldown_ticks = 7
+secondary_beam_speed = 18.5
+secondary_cooldown_ticks = 20
+starting_shields = 3
+shield_invuln_ticks = 42
+cannon_hitbox_forgiveness = 2.5
+shield_regen_on_phase = 1
+enemy_speed_scale = 0.48
+enemy_evasion_lookahead_scale = 0.42
+enemy_evasion_cooldown_ticks = 42
+enemy_evasion_step_scale = 0.55
+enemy_min_beam_age_ticks = 5
+enemy_fire_rate_scale = 0.32
+enemy_bomb_speed = 4.4
+enemy_bolt_speed = 5.6
+enemy_telegraph_ticks = 24
+max_simultaneous_enemy_projectiles = 3
+global_fire_cooldown_ticks = 30
+opening_active_count = 2
+mid_wave_count = 3
+opening_fire_multiplier = 0.50
+mid_fire_multiplier = 0.85
+late_fire_multiplier = 1.05
+late_bonus_projectile_cap = 1

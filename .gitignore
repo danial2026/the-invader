@@ -1,5 +1,10 @@
 # Build artifacts
+/game
 *.exe
+crash.log
+
+# OS metadata
+.DS_Store
 
 # IDE
 .idea/

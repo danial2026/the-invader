@@ -2,52 +2,51 @@
 
 > *"Every purpose is established by counsel: and with good advice make war."* — **Proverbs 20:18**
 
-This document details the logic systems and behavioral patterns implemented within **The Invader**. The system is comprised of two core modules: the **Automated Pilot** and the **Entity Tactical Logic**.
+This document details the deterministic logic systems implemented within **The Invader**, covering the **Automated Pilot (`ai.Bot`)** and the **Entity Tactical Logic (`ai.EnemyAI`)**.
 
 ---
 
-## The Automated Pilot
+## The Automated Pilot (`ai.Bot`)
 
-The Automated Pilot is a deterministic, rule-based system designed for optimal engagement efficiency. It operates via a hierarchical decision matrix:
+The Automated Pilot operates via a deterministic priority pipeline in `internal/ai/ai.go`:
 
-1.  **Threat Mitigation**: The system continuously scans for incoming kinetic threats. If a projectile is detected within the terminal danger radius (30 pixels), the system initiates an immediate evasive burn.
-2.  **Target Prioritization**: When clear of immediate threats, the pilot identifies the optimal target based on proximity and engagement probability.
-3.  **Variable Engagement**: The pilot maintains a stabilized firing rate, capped at 3 concurrent projectiles to ensure system throughput and target clarity.
+1. **Trajectory Threat Mitigation**: Scans active enemy projectiles (`VX`, `VY`, and position) within the forward impact horizon, prioritizing the bomb with the smallest positive time-to-impact. Evades laterally away from the predicted impact line while respecting playfield walls (`chooseHorizontalEvasion`), and avoids diving enemies close to the player lane.
+2. **Defensive Baseline & Target Selection**: Maintains a safe baseline near the bottom combat boundary and selects living enemies using a combined horizontal-proximity and vertical-threat score.
+3. **Dual-Weapon Firing Discipline**: Uses independent shot-gap timers (`minShotGap` for primary lasers, `secondaryShotGap` for disruptor bolts), firing secondary bolts to intercept bombs directly overhead or primary lasers when aligned with an active target.
 
 ---
 
-## Entity Behavioral Profiles
+## Entity Behavioral Profiles (`ai.EnemyAI`)
 
-Tactical variety is achieved through a dynamic mapping system that assigns entities one of seven specialized behavioral profiles based on their biological traits.
+Tactical variety is achieved by mapping biographical trait strings (`mapPersonality` in `internal/game/helper.go`) into seven specialized behavioral profiles, ensuring all profiles appear across the 22 entities in `data/aliens.json`.
 
 ### Logic Mapping
-The system analyzes raw biographical data to assign one of the following tactical frameworks:
-- **Combatant/Hostile** ➔ Aggressive
-- **Cautious/Anxious** ➔ Defensive
-- **Unpredictable** ➔ Chaotic
-- **Tracker** ➔ Hunter
-- **Observer** ➔ Stalker
-- **Vanguard** ➔ Berserker
-- **Precisionist** ➔ Sniper
+- **Aggressive** (`aggressive`, `combatant`, `hostile`, `fighter`, `rookie`, `sergeant`)
+- **Defensive** (`defensive`, `anxious`, `cautious`, `shy`, `reluctant`, `pacifist`, `tech support`)
+- **Chaotic** (`chaotic`, `unpredictable`, `crazy`, `wild`, `sleep`, `cursed`, `glitch`)
+- **Hunter** (`hunter`, `tracker`, `rival`, `speedster`, `small`)
+- **Stalker** (`stalker`, `observer`, `quiet`, `mime`, `geologist`, `academic`, `gardener`, `farmer`)
+- **Berserker** (`berserker`, `vanguard`, `trucker`, `strong`, `bear`)
+- **Sniper** (`sniper`, `precisionist`, `precise`, `calm`, `accountant`, `gazer`, `hipster`, `nihilist`)
 
 ### Tactical Frameworks
 
-| Profile | Operational Speed | Tactical Objective |
-|---------|-------------------|--------------------|
-| **Aggressive** | High (5.0) | Direct intercept; utilizes periodic vertical compression to overwhelm defenses. |
-| **Defensive** | Low (2.0) | Prioritizes evasion; maintains safe standoff distance from the player. |
-| **Chaotic** | Variable (4.0) | Employs randomized directional shifts and vertical oscillations to complicate target tracking. |
-| **Hunter** | Predictive (4.0) | Utilizes predictive lead-tracking to intercept player movement. |
-| **Stalker** | Low (1.0) | Employs slow approach vectors; stabilizes completely before firing for maximum precision. |
-| **Berserker** | Oscillatory (6.0) | High-speed sine-wave movement; executes vertical drops upon perimeter impact. |
-| **Sniper** | Static (1.0) | Positions at tactical anchor points; maintains high-accuracy suppression from a distance. |
+| Profile | Base Speed | Threat Radius / Lookahead | Tactical Behavior |
+|---------|------------|---------------------------|-------------------|
+| **Aggressive** | 5 | 6 / 14 | Direct horizontal pursuit with periodic vertical compression toward the player. |
+| **Defensive** | 2 | 26 / 32 | Highest trajectory-evasion priority (`3x` burst); maintains horizontal and vertical standoff. |
+| **Chaotic** | 4 | 14 / 20 | Randomized directional shifts, vertical oscillations, and erratic evasion hops. |
+| **Hunter** | 4 | 12 / 22 | Tracks player X velocity (`CannonVX`) to compute predictive lead-intercept vectors and fires angled bolts. |
+| **Stalker** | 1 | 10 / 18 | Slow deliberate approach; pauses horizontally when aligned (`|dx| < 10`) for accurate shots. |
+| **Berserker** | 6 | 5 / 12 | High-speed horizontal sweeps with continuous sinusoidal vertical wave and wall-clamped drops. |
+| **Sniper** | 2 | 18 / 28 | Locks onto elevated tactical anchor positions (`15%`, `50%`, `85%` width) and fires high-velocity aimed bolts when aligned. |
 
 ---
 
 ## Core System Mechanics
 
-### Proximity Deconfliction
-To ensure operational efficiency, entities utilize an anti-collision algorithm. If the distance between two units drops below 30 pixels, the system applies a corrective repulsion force to maintain formation integrity.
+### Dynamic Trajectory Evasion (`EvaluateThreat`)
+For each active player projectile moving toward an enemy (`VY < 0`), `EvaluateThreat` computes time-to-impact `t`, predicts future horizontal position `predX = beamX + beamVX * t`, and checks whether `|predX - enemyCenterX|` enters the profile's `ThreatRadius`. Multiple threats are prioritized by smallest positive `t`, and evasion directions automatically invert when blocked by an arena wall.
 
-### Optimized Logic Processing
-By utilizing a deterministic rule-based architecture rather than a neural-network-based model, the behavioral engine maintains high performance with minimal computational overhead, ensuring a consistent 60Hz update cycle.
+### Proximity Deconfliction & Bounds Clamping
+Active enemies maintain a minimum 30-pixel separation box in `updateAliens`, with all positions strictly clamped inside the configured playfield bounds (`0 .. GameWidth - width`). Every profile operates at 60Hz with O(N) per-frame arithmetic and zero external model dependencies.

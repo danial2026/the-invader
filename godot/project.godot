@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="The Invader"
+config/version="1.0.0"
 config/description="Terminal-inspired tactical Space Invaders with distinct behavioral profiles, dynamic evasion, autonomous pilot, and narrative biographies."
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/branding/the-invader-icon.png"
+config/macos_native_icon="res://assets/branding/the-invader-icon.icns"
+config/windows_native_icon="res://assets/branding/the-invader-icon.ico"
 
 [display]
 
@@ -57,6 +61,7 @@ common/physics_ticks_per_second=60
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0, 0.02, 0.005, 1)

@@ -9,6 +9,7 @@ static func run_all(t) -> void:
 	await _test_wave_pacing_and_telegraphs(t)
 	await _test_ammo_salvage_recharge_and_restart_cleanup(t)
 	await _test_hud_card_pool_stability(t)
+	await _test_release_metadata_and_assets(t)
 
 
 static func _send_key(game: MainGame, keycode: Key) -> void:
@@ -146,3 +147,13 @@ static func _test_hud_card_pool_stability(t) -> void:
 
 	game.queue_free()
 	await t.process_frame
+
+
+static func _test_release_metadata_and_assets(t) -> void:
+	t.assert_eq(str(ProjectSettings.get_setting("application/config/version", "")), "1.0.0", "release version must be 1.0.0")
+	t.assert_eq(str(ProjectSettings.get_setting("application/config/icon", "")), "res://assets/branding/the-invader-icon.png", "official icon must be configured in project.godot")
+	t.assert_true(ResourceLoader.exists("res://assets/branding/the-invader-icon.png"), "branding icon texture must resolve cleanly")
+	t.assert_true(FileAccess.file_exists("res://assets/data/aliens.json"), "aliens.json must be accessible from res://")
+	var bio_res := BioLoader.load_bios("res://assets/data/aliens.json")
+	t.assert_true(bool(bio_res["ok"]), "default bio load must succeed")
+	t.assert_eq((bio_res["data"] as Array).size(), 22, "all 22 alien records must load")

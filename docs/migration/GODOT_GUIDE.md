@@ -39,5 +39,6 @@ To run the non-omniscient automated playtest harness:
 - **Space / Enter**: Start / confirm / exit Game Over
 - **P**: Pause / Resume
 - **M / Tab**: Toggle Autonomous Pilot
+- **F11**: Toggle Fullscreen / Windowed mode
 - **C / Esc**: Quit (press `C` again in-game to confirm)
 - **R**: Replay from Game Over screen

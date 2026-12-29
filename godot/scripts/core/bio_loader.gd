@@ -72,14 +72,16 @@ static func default_fallback_bios() -> Array[Dictionary]:
 
 
 static func load_bios(path: String = "res://assets/data/aliens.json") -> Dictionary:
-	var disk_path := path
-	if path.begins_with("res://"):
-		disk_path = ProjectSettings.globalize_path(path)
+	var target_path := path
+	if not FileAccess.file_exists(target_path) and path.begins_with("res://"):
+		var disk_path := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(disk_path):
+			target_path = disk_path
 
-	if not FileAccess.file_exists(disk_path):
+	if not FileAccess.file_exists(target_path):
 		return {"ok": false, "data": default_fallback_bios(), "error": "missing file: %s" % path}
 
-	var f := FileAccess.open(disk_path, FileAccess.READ)
+	var f := FileAccess.open(target_path, FileAccess.READ)
 	if f == null:
 		return {"ok": false, "data": default_fallback_bios(), "error": "failed to open: %s" % path}
 

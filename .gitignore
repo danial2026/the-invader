@@ -1,11 +1,24 @@
 # OS metadata
 .DS_Store
+._*
+Thumbs.db
 
-# IDE
+# IDE / editors
 .idea/
 .vscode/
 *.swp
 
-# Godot local cache
+# Godot local cache and editor state
 godot/.godot/
+godot/.import/
+godot/override.cfg
 godot/*.import.bak
+
+# Logs and temporary files
+*.log
+*.tmp
+godot/logs/
+
+# Exported binaries and release archives (reproducible from godot/export_presets.cfg)
+release/builds/
+release/packages/*.zip

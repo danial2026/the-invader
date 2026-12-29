@@ -70,10 +70,6 @@ var _loading_step: int = 0
 var _loading_timer: float = 0.0
 var _loading_done: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _capture_dir: String = ""
-var _capture_quit: bool = false
-var _capture_stage: int = 0
-var _capture_ticks: int = 0
 
 var _bg_rect: TextureRect
 var _start_screen: StartScreen
@@ -165,11 +161,6 @@ func _parse_cli_args() -> void:
 			mode = GameMode.AI_BATTLE
 		elif arg == "--difficulty" and i + 1 < uargs.size():
 			difficulty_id = uargs[i + 1].to_lower()
-			i += 1
-		elif arg == "--capture-quit":
-			_capture_quit = true
-		elif arg == "--capture-dir" and i + 1 < uargs.size():
-			_capture_dir = uargs[i + 1]
 			i += 1
 		i += 1
 
@@ -359,6 +350,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	var code := key_ev.keycode
+	if code == KEY_F11:
+		_toggle_fullscreen()
+		return
+
 	var is_confirm := code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 	var is_quit := code in [KEY_C, KEY_ESCAPE]
 	var is_toggle_ai := code in [KEY_M, KEY_TAB]
@@ -445,10 +440,17 @@ func _toggle_mode() -> void:
 	mode = GameMode.SINGLE_PLAYER if mode == GameMode.AI_BATTLE else GameMode.AI_BATTLE
 
 
-func _physics_process(delta: float) -> void:
-	if not _capture_dir.is_empty():
-		_step_capture_sequence()
+func _toggle_fullscreen() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var cur := DisplayServer.window_get_mode()
+	if cur == DisplayServer.WINDOW_MODE_FULLSCREEN or cur == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
+
+func _physics_process(delta: float) -> void:
 	if state == GameState.LOADING:
 		_loading_timer += delta
 		if not _loading_done and _loading_timer >= 0.16:
@@ -1044,39 +1046,3 @@ func _build_sprite_views(nodes: Array) -> Array[Dictionary]:
 			"age": age_val,
 		})
 	return out
-
-
-func _step_capture_sequence() -> void:
-	_capture_ticks += 1
-	match _capture_stage:
-		0:
-			if _capture_ticks == 35:
-				_save_viewport_png("start.png")
-				mode = GameMode.AI_BATTLE
-				start_battle(7, 42)
-				_capture_stage = 1
-				_capture_ticks = 0
-		1:
-			if _capture_ticks == 75:
-				_save_viewport_png("gameplay.png")
-				_finish_game(SessionStats.Outcome.ABORTED)
-				_capture_stage = 2
-				_capture_ticks = 0
-		2:
-			if _capture_ticks == 10:
-				_save_viewport_png("gameover.png")
-				_capture_dir = ""
-				if _capture_quit:
-					get_tree().quit(0)
-
-
-func _save_viewport_png(filename: String) -> void:
-	var tex := get_viewport().get_texture()
-	if tex == null:
-		return
-	var img := tex.get_image()
-	if img == null or img.is_empty():
-		return
-	DirAccess.make_dir_recursive_absolute(_capture_dir)
-	var out_path := _capture_dir.path_join(filename)
-	img.save_png(out_path)

@@ -58,19 +58,24 @@ static func load_matrix_background(path: String = "res://assets/imgs/bg.png") ->
 static func _load_image_safe(path: String) -> Image:
 	if path.is_empty():
 		return null
-	var disk_path := path
-	if path.begins_with("res://"):
-		disk_path = ProjectSettings.globalize_path(path)
-	if FileAccess.file_exists(disk_path):
-		var img := Image.load_from_file(disk_path)
-		if img != null and not img.is_empty():
-			return img
 	if ResourceLoader.exists(path):
 		var tex := ResourceLoader.load(path) as Texture2D
 		if tex != null:
 			var rimg := tex.get_image()
 			if rimg != null and not rimg.is_empty():
+				if rimg.is_compressed():
+					rimg.decompress()
 				return rimg
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			return img
+	if path.begins_with("res://"):
+		var disk_path := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(disk_path):
+			var dimg := Image.load_from_file(disk_path)
+			if dimg != null and not dimg.is_empty():
+				return dimg
 	return null
 
 

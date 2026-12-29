@@ -16,3 +16,7 @@ go.sum
 
 # Logs
 logs/
+
+# Godot local cache
+godot/.godot/
+godot/*.import.bak

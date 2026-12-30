@@ -1,9 +1,5 @@
 # The Invader
 
-<p align="center">
-  <img src="release/branding/the-invader-cover.png" alt="The Invader Cover" width="630" />
-</p>
-
 > *"Then said Jesus unto him, Put up again thy sword into his place: for all they that take the sword shall perish with the sword."* — **Matthew 26:52**
 
 A Matrix-inspired tactical reimagining of Space Invaders built with **Godot 4.7.2**, originally inspired by [sausheong/invaders](https://github.com/sausheong/invaders). Every enemy craft has an individual name, biography, family and friend stories, predictive trajectory evasion, and one of seven behavioral combat profiles.

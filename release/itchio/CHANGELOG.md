@@ -17,10 +17,11 @@ All notable changes for **The Invader** releases are documented in this file.
 - Fixed `ammo = 1` endgame stalemates against `Defensive` survivors by adding emergency capacitor recharge below `12` ammo and `+8` ammo salvage on every kill.
 - Refined all seven behavioral profiles (**Aggressive**, **Defensive**, **Chaotic**, **Hunter**, **Stalker**, **Berserker**, **Sniper**), dual-weapon mechanics (`Q` Primary Laser / `E` bomb-intercepting Disruptor), layered shields, and Autonomous Pilot (`--ai` / `M` / `Tab`).
 
-### Visual & UI Polish
+### Visual, Performance & Lifecycle Polish
 - Added amber pre-fire charging reticles (`EnemyShip` attack telegraphs), wireframe explosion bursts (`ExplosionFx`), high-contrast projectile outlines, and degrading colored shield indicators.
-- Eliminated per-frame HUD node rebuild churn by pre-allocating a fixed 7-card pool in `BattleHUD`.
-- Added `F11` fullscreen toggle and explicit node detachment during restart (`start_battle`) to prevent leftover entities across sessions.
+- Eliminated per-frame HUD node rebuild churn and unconditional theme-override updates by pre-allocating a fixed 7-card pool with color-diff caching in `BattleHUD`.
+- Eliminated per-frame AI and HUD `Dictionary`/`Array` temporary allocation churn across `MainGame`, `AutoPilot`, `EnemyAI`, and `ThreatEval`, plus synchronous zero-orphan playfield teardown (`_clear_playfield()` / `_exit_tree()`).
+- Enforced bounded log retention (`max_log_files = 5`) and dirty-checked `user://settings.cfg` writes, and added `F11` fullscreen toggling.
 
 ### Compatibility & Packaging
 - Built and verified standalone desktop archives for:

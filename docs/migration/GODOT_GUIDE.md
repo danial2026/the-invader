@@ -19,7 +19,7 @@ godot --path godot -- --ai
 ```
 
 ## Running Headless Tests
-Execute all GDScript unit and integration tests (`test_bio_loader`, `test_ai_system`, `test_combat_and_narratives`, `test_scene_flow`, `test_difficulty_and_pacing`):
+Execute all GDScript unit and integration tests (`test_bio_loader`, `test_ai_system`, `test_combat_and_narratives`, `test_scene_flow`, `test_difficulty_and_pacing`, `test_memory_and_lifecycle`):
 
 ```bash
 ./scripts/test_godot.sh

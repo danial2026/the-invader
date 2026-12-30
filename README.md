@@ -35,7 +35,7 @@ the-invader/
 │   ├── resources/           # Centralized DifficultySettings (.tres presets)
 │   ├── scenes/              # Production scenes (Main, StartScreen, SelectionScreen, etc.)
 │   ├── scripts/             # Core engine, AI, entities, and HUD
-│   ├── tests/               # Headless GDScript test suites (5 suites)
+│   ├── tests/               # Headless GDScript test suites (6 suites)
 │   └── export_presets.cfg   # Desktop export configuration (macOS Universal, Windows, Linux)
 ├── release/
 │   ├── branding/            # itch.io cover (630x500) and app icon (512x512)
